@@ -5,11 +5,11 @@ import { PageTitle, Panel, Spinner, useAsync, useToast } from "@/components/app/
 type P = { full_name: string | null; company: string | null; job_title: string | null; email: string | null };
 export function SettingsForm() {
   const sb = supabaseBrowser(); const toast = useToast();
-  const p = useAsync(async () => (await sb.from("profiles").select("*").maybeSingle()).data as P | null, []);
+  const p = useAsync(async () => (await sb.from("cc_profiles").select("*").maybeSingle()).data as P | null, []);
   const [pw, setPw] = useState("");
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget); const { data: { user } } = await sb.auth.getUser(); if (!user) return;
-    const { error } = await sb.from("profiles").upsert({ id: user.id, email: user.email, full_name: String(f.get("full_name")), company: String(f.get("company")), job_title: String(f.get("job_title")) });
+    const { error } = await sb.from("cc_profiles").upsert({ id: user.id, email: user.email, full_name: String(f.get("full_name")), company: String(f.get("company")), job_title: String(f.get("job_title")) });
     error ? toast.err(error.message) : toast.ok("Profile saved");
   }
   async function changePw(e: React.FormEvent) { e.preventDefault(); if (pw.length < 8) return toast.err("Use at least 8 characters."); const { error } = await sb.auth.updateUser({ password: pw }); if (error) return toast.err(error.message); setPw(""); toast.ok("Password updated"); }

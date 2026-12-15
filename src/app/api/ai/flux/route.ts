@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   try {
     const raw = await geminiJson<unknown>(prompt, schema);
     const parsed = out.safeParse(raw); if (!parsed.success) throw new Error("AI returned an unexpected format");
-    await a.sb.from("usage_events").insert({ kind: "flux_commentary", credits: cost, meta: { accounts: cost } });
+    await a.sb.from("cc_usage_events").insert({ kind: "flux_commentary", credits: cost, meta: { accounts: cost } });
     return NextResponse.json({ ...parsed.data, creditsUsed: cost, remaining: a.remaining - cost });
   } catch (e) {
     if (e instanceof AiNotConfigured) return NextResponse.json({ error: e.message, code: "not_configured" }, { status: 503 });

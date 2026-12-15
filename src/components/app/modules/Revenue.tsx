@@ -11,7 +11,7 @@ type Contract = { id: string; customer: string; description: string | null; tota
 
 export function RevenueModule() {
   const sb = supabaseBrowser(); const toast = useToast();
-  const list = useAsync(async () => (await sb.from("contracts").select("*").order("created_at", { ascending: false })).data as Contract[], []);
+  const list = useAsync(async () => (await sb.from("cc_contracts").select("*").order("created_at", { ascending: false })).data as Contract[], []);
   const [f, setF] = useState({ customer: "", description: "", total: "", start: "", months: "12" });
   const preview = useMemo(() => { const t = Number(f.total), m = Number(f.months); return f.start && t > 0 && m >= 1 && m <= 120 && Number.isInteger(m) ? revenueSchedule(t, f.start, m) : null; }, [f]);
   const [sel, setSel] = useState<string | null>(null);
@@ -19,10 +19,10 @@ export function RevenueModule() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault(); if (!preview) return toast.err("Enter a valid amount, start date and term (1–120 months).");
-    const { error } = await sb.from("contracts").insert({ customer: f.customer.trim(), description: f.description || null, total_amount: Number(f.total), start_date: f.start, months: Number(f.months), schedule: preview });
+    const { error } = await sb.from("cc_contracts").insert({ customer: f.customer.trim(), description: f.description || null, total_amount: Number(f.total), start_date: f.start, months: Number(f.months), schedule: preview });
     if (error) return toast.err(error.message); setF({ customer: "", description: "", total: "", start: "", months: "12" }); list.reload(); toast.ok("Contract saved with schedule");
   }
-  async function del(id: string) { await sb.from("contracts").delete().eq("id", id); list.reload(); }
+  async function del(id: string) { await sb.from("cc_contracts").delete().eq("id", id); list.reload(); }
   const exp = (c: Contract) => download(`${c.customer}-schedule.csv`, toCsv([["period", "recognized", "cumulative", "deferred"], ...c.schedule.map((s) => [s.period, s.recognized, s.cumulative, s.deferred])]));
   const cur = list.data?.find((c) => c.id === sel);
   return (

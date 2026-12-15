@@ -7,7 +7,7 @@ import { Check } from "lucide-react";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ plan?: string; success?: string }> }) {
   const a = await getAccess(); if (!a) redirect("/login"); const sp = await searchParams;
-  const { data: ents } = await a.sb.from("entitlements").select("plan,status,current_period_end");
+  const { data: ents } = await a.sb.from("cc_entitlements").select("plan,status,current_period_end");
   return (
     <>
       <PageTitle title="Billing" sub="Plans are activated only after Stripe confirms payment to our server. A redirect alone never unlocks a module." />

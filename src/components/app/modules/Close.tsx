@@ -12,31 +12,31 @@ const label = (s: string) => s.replace("_", " ");
 
 export function CloseModule() {
   const sb = supabaseBrowser(); const toast = useToast();
-  const periods = useAsync(async () => (await sb.from("close_periods").select("*").order("created_at", { ascending: false })).data as Period[], []);
+  const periods = useAsync(async () => (await sb.from("cc_close_periods").select("*").order("created_at", { ascending: false })).data as Period[], []);
   const [sel, setSel] = useState<string | null>(null);
   const pid = sel ?? periods.data?.[0]?.id ?? null;
-  const tasks = useAsync(async () => pid ? ((await sb.from("close_tasks").select("*").eq("period_id", pid).order("due_date", { nullsFirst: false }).order("created_at")).data as Task[]) : [], [pid]);
+  const tasks = useAsync(async () => pid ? ((await sb.from("cc_close_tasks").select("*").eq("period_id", pid).order("due_date", { nullsFirst: false }).order("created_at")).data as Task[]) : [], [pid]);
   const [filter, setFilter] = useState("all"); const [open, setOpen] = useState<Task | null>(null);
   const [newPeriod, setNewPeriod] = useState({ name: "", end: "" });
   const [t, setT] = useState({ title: "", category: "General", assignee: "", due: "" });
 
   async function addPeriod(e: React.FormEvent) {
     e.preventDefault(); if (!newPeriod.name.trim()) return;
-    const { data, error } = await sb.from("close_periods").insert({ name: newPeriod.name.trim(), period_end: newPeriod.end || null }).select().single();
+    const { data, error } = await sb.from("cc_close_periods").insert({ name: newPeriod.name.trim(), period_end: newPeriod.end || null }).select().single();
     if (error) return toast.err(error.message);
     setNewPeriod({ name: "", end: "" }); setSel(data.id); periods.reload(); toast.ok("Period created");
   }
   async function addTask(e: React.FormEvent) {
     e.preventDefault(); if (!pid || !t.title.trim()) return;
-    const { error } = await sb.from("close_tasks").insert({ period_id: pid, title: t.title.trim(), category: t.category || "General", assignee: t.assignee || null, due_date: t.due || null });
+    const { error } = await sb.from("cc_close_tasks").insert({ period_id: pid, title: t.title.trim(), category: t.category || "General", assignee: t.assignee || null, due_date: t.due || null });
     if (error) return toast.err(error.message);
     setT({ title: "", category: t.category, assignee: "", due: "" }); tasks.reload();
   }
   async function setStatus(task: Task, status: string) {
-    const { error } = await sb.from("close_tasks").update({ status, completed_at: status === "done" ? new Date().toISOString() : null }).eq("id", task.id);
+    const { error } = await sb.from("cc_close_tasks").update({ status, completed_at: status === "done" ? new Date().toISOString() : null }).eq("id", task.id);
     if (error) return toast.err(error.message); tasks.reload();
   }
-  async function del(task: Task) { const { error } = await sb.from("close_tasks").delete().eq("id", task.id); if (error) return toast.err(error.message); tasks.reload(); }
+  async function del(task: Task) { const { error } = await sb.from("cc_close_tasks").delete().eq("id", task.id); if (error) return toast.err(error.message); tasks.reload(); }
   async function importCsv(file: File) {
     if (!pid) return toast.err("Create a period first");
     const rows = parseCsv(await file.text()); const end = periods.data?.find((p) => p.id === pid)?.period_end;
@@ -45,7 +45,7 @@ export function CloseModule() {
       return { period_id: pid, title: r.task || r.title, category: r.category || "General", assignee: r.assignee || null, due_date: due, notes: r.notes || null };
     });
     if (!payload.length) return toast.err("No rows found. Expected a 'task' column.");
-    const { error } = await sb.from("close_tasks").insert(payload); if (error) return toast.err(error.message);
+    const { error } = await sb.from("cc_close_tasks").insert(payload); if (error) return toast.err(error.message);
     tasks.reload(); toast.ok(`Imported ${payload.length} tasks`);
   }
 
@@ -113,19 +113,19 @@ export function CloseModule() {
 function TaskDrawer({ task, onClose }: { task: Task; onClose: () => void }) {
   const sb = supabaseBrowser(); const toast = useToast();
   const [notes, setNotes] = useState(task.notes ?? ""); const [body, setBody] = useState("");
-  const comments = useAsync(async () => (await sb.from("task_comments").select("*").eq("task_id", task.id).order("created_at")).data as { id: string; body: string; created_at: string }[], [task.id]);
-  const files = useAsync(async () => (await sb.from("attachments").select("*").eq("entity", "task").eq("entity_id", task.id).order("created_at")).data as { id: string; name: string; path: string; size: number }[], [task.id]);
-  async function saveNotes() { const { error } = await sb.from("close_tasks").update({ notes }).eq("id", task.id); error ? toast.err(error.message) : toast.ok("Notes saved"); }
-  async function comment(e: React.FormEvent) { e.preventDefault(); if (!body.trim()) return; const { error } = await sb.from("task_comments").insert({ task_id: task.id, body: body.trim() }); if (error) return toast.err(error.message); setBody(""); comments.reload(); }
+  const comments = useAsync(async () => (await sb.from("cc_task_comments").select("*").eq("task_id", task.id).order("created_at")).data as { id: string; body: string; created_at: string }[], [task.id]);
+  const files = useAsync(async () => (await sb.from("cc_attachments").select("*").eq("entity", "task").eq("entity_id", task.id).order("created_at")).data as { id: string; name: string; path: string; size: number }[], [task.id]);
+  async function saveNotes() { const { error } = await sb.from("cc_close_tasks").update({ notes }).eq("id", task.id); error ? toast.err(error.message) : toast.ok("Notes saved"); }
+  async function comment(e: React.FormEvent) { e.preventDefault(); if (!body.trim()) return; const { error } = await sb.from("cc_task_comments").insert({ task_id: task.id, body: body.trim() }); if (error) return toast.err(error.message); setBody(""); comments.reload(); }
   async function upload(f: File) {
     if (f.size > 10 * 1024 * 1024) return toast.err("Files must be under 10 MB");
     const { data: { user } } = await sb.auth.getUser(); if (!user) return;
     const path = `${user.id}/task/${task.id}/${Date.now()}-${f.name.replace(/[^\w.\-]/g, "_")}`;
-    const up = await sb.storage.from("documents").upload(path, f); if (up.error) return toast.err(up.error.message);
-    const { error } = await sb.from("attachments").insert({ entity: "task", entity_id: task.id, path, name: f.name, size: f.size }); if (error) return toast.err(error.message);
+    const up = await sb.storage.from("cc_documents").upload(path, f); if (up.error) return toast.err(up.error.message);
+    const { error } = await sb.from("cc_attachments").insert({ entity: "task", entity_id: task.id, path, name: f.name, size: f.size }); if (error) return toast.err(error.message);
     files.reload(); toast.ok("File attached");
   }
-  async function open(path: string) { const { data, error } = await sb.storage.from("documents").createSignedUrl(path, 60); if (error) return toast.err(error.message); window.open(data.signedUrl, "_blank"); }
+  async function open(path: string) { const { data, error } = await sb.storage.from("cc_documents").createSignedUrl(path, 60); if (error) return toast.err(error.message); window.open(data.signedUrl, "_blank"); }
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-ink/30" onClick={onClose}>
       <div className="h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>

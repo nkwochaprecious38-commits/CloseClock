@@ -3,7 +3,7 @@ import { getAccess } from "@/lib/access";
 import { PageTitle, Panel, Stat } from "@/components/app/ui";
 export default async function Page() {
   const a = await getAccess(); if (!a) redirect("/login");
-  const { data: ev } = await a.sb.from("usage_events").select("kind,credits,created_at,meta").order("created_at", { ascending: false }).limit(25);
+  const { data: ev } = await a.sb.from("cc_usage_events").select("kind,credits,created_at,meta").order("created_at", { ascending: false }).limit(25);
   const pct = a.credits ? Math.min(100, (a.used / a.credits) * 100) : 0;
   return (<>
     <PageTitle title="Usage & credits" sub="AI actions use credits. Your allowance resets on the first of each month (UTC)." />

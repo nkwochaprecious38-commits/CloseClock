@@ -18,19 +18,19 @@ type Run = { id: string; source_name: string; total_rows: number; findings: Find
 
 export function MonitorsModule() {
   const sb = supabaseBrowser(); const toast = useToast();
-  const rules = useAsync(async () => (await sb.from("monitor_rules").select("*").order("created_at")).data as Rule[], []);
-  const runs = useAsync(async () => (await sb.from("monitor_runs").select("*").order("created_at", { ascending: false }).limit(8)).data as Run[], []);
+  const rules = useAsync(async () => (await sb.from("cc_monitor_rules").select("*").order("created_at")).data as Rule[], []);
+  const runs = useAsync(async () => (await sb.from("cc_monitor_runs").select("*").order("created_at", { ascending: false }).limit(8)).data as Run[], []);
   const [kind, setKind] = useState<MonitorKind>("large_amount"); const [val, setVal] = useState(10000);
   const [rows, setRows] = useState<MonRow[]>([]); const [src, setSrc] = useState(""); const [findings, setFindings] = useState<Finding[] | null>(null);
   const def = KINDS.find((k) => k.kind === kind)!;
 
   async function addRule(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await sb.from("monitor_rules").insert({ name: def.label, kind, params: def.param ? { [def.param.key]: val } : {} });
+    const { error } = await sb.from("cc_monitor_rules").insert({ name: def.label, kind, params: def.param ? { [def.param.key]: val } : {} });
     if (error) return toast.err(error.message); rules.reload(); toast.ok("Rule added");
   }
-  async function toggle(r: Rule) { await sb.from("monitor_rules").update({ enabled: !r.enabled }).eq("id", r.id); rules.reload(); }
-  async function del(r: Rule) { await sb.from("monitor_rules").delete().eq("id", r.id); rules.reload(); }
+  async function toggle(r: Rule) { await sb.from("cc_monitor_rules").update({ enabled: !r.enabled }).eq("id", r.id); rules.reload(); }
+  async function del(r: Rule) { await sb.from("cc_monitor_rules").delete().eq("id", r.id); rules.reload(); }
   async function load(f: File) {
     const data = parseCsv(await f.text());
     const parsed: MonRow[] = data.map((r, i) => ({ row: i + 1, date: (r.date ?? "").slice(0, 10), vendor: r.vendor ?? r.payee ?? r.description ?? "", amount: Number(String(r.amount ?? "").replace(/[$,]/g, "")), memo: r.memo ?? r.notes ?? "" })).filter((r) => r.date && !Number.isNaN(r.amount));
@@ -39,7 +39,7 @@ export function MonitorsModule() {
   async function run() {
     const active = (rules.data ?? []).filter((r) => r.enabled); if (!active.length) return toast.err("Add and enable at least one rule."); if (!rows.length) return toast.err("Upload transactions first.");
     const f = runMonitors(rows, active); setFindings(f);
-    const { error } = await sb.from("monitor_runs").insert({ source_name: src || "manual", total_rows: rows.length, findings: f }); if (error) return toast.err(error.message); runs.reload(); toast.ok(`${f.length} findings`);
+    const { error } = await sb.from("cc_monitor_runs").insert({ source_name: src || "manual", total_rows: rows.length, findings: f }); if (error) return toast.err(error.message); runs.reload(); toast.ok(`${f.length} findings`);
   }
   return (
     <>

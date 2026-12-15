@@ -10,8 +10,8 @@ type Item = { id: string; recon_id: string; description: string; amount: number;
 
 export function ReconModule() {
   const sb = supabaseBrowser(); const toast = useToast();
-  const recs = useAsync(async () => (await sb.from("reconciliations").select("*").order("created_at", { ascending: false })).data as Rec[], []);
-  const items = useAsync(async () => (await sb.from("recon_items").select("*")).data as Item[], []);
+  const recs = useAsync(async () => (await sb.from("cc_reconciliations").select("*").order("created_at", { ascending: false })).data as Rec[], []);
+  const items = useAsync(async () => (await sb.from("cc_recon_items").select("*")).data as Item[], []);
   const [f, setF] = useState({ account: "", gl: "", support: "", preparer: "" });
   const [sel, setSel] = useState<string | null>(null);
   const [it, setIt] = useState({ description: "", amount: "", side: "support" as "gl" | "support" });
@@ -21,27 +21,27 @@ export function ReconModule() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    const { data, error } = await sb.from("reconciliations").insert({ account: f.account.trim(), gl_balance: Number(f.gl || 0), support_balance: Number(f.support || 0), preparer: f.preparer || null }).select().single();
+    const { data, error } = await sb.from("cc_reconciliations").insert({ account: f.account.trim(), gl_balance: Number(f.gl || 0), support_balance: Number(f.support || 0), preparer: f.preparer || null }).select().single();
     if (error) return toast.err(error.message); setF({ account: "", gl: "", support: "", preparer: "" }); setSel(data.id); recs.reload(); toast.ok("Reconciliation created");
   }
   async function addItem(e: React.FormEvent) {
     e.preventDefault(); if (!cur) return; const amt = Number(it.amount); if (!it.description.trim() || Number.isNaN(amt)) return toast.err("Enter a description and a numeric amount");
-    const { error } = await sb.from("recon_items").insert({ recon_id: cur.id, description: it.description.trim(), amount: amt, side: it.side }); if (error) return toast.err(error.message);
+    const { error } = await sb.from("cc_recon_items").insert({ recon_id: cur.id, description: it.description.trim(), amount: amt, side: it.side }); if (error) return toast.err(error.message);
     setIt({ ...it, description: "", amount: "" }); items.reload();
   }
-  async function delItem(id: string) { await sb.from("recon_items").delete().eq("id", id); items.reload(); }
+  async function delItem(id: string) { await sb.from("cc_recon_items").delete().eq("id", id); items.reload(); }
   async function certify() {
     if (!cur || !v) return; if (!v.reconciled) return toast.err(`Cannot certify: unexplained variance of ${fmt(v.variance)}`);
-    const { error } = await sb.from("reconciliations").update({ status: "reconciled" }).eq("id", cur.id); if (error) return toast.err(error.message); recs.reload(); toast.ok("Account certified as reconciled");
+    const { error } = await sb.from("cc_reconciliations").update({ status: "reconciled" }).eq("id", cur.id); if (error) return toast.err(error.message); recs.reload(); toast.ok("Account certified as reconciled");
   }
-  async function reopen() { if (!cur) return; await sb.from("reconciliations").update({ status: "open" }).eq("id", cur.id); recs.reload(); }
-  async function delRec(id: string) { await sb.from("reconciliations").delete().eq("id", id); if (sel === id) setSel(null); recs.reload(); items.reload(); }
+  async function reopen() { if (!cur) return; await sb.from("cc_reconciliations").update({ status: "open" }).eq("id", cur.id); recs.reload(); }
+  async function delRec(id: string) { await sb.from("cc_reconciliations").delete().eq("id", id); if (sel === id) setSel(null); recs.reload(); items.reload(); }
   async function upload(file: File) {
     if (!cur) return; if (file.size > 10 * 1024 * 1024) return toast.err("Files must be under 10 MB");
     const { data: { user } } = await sb.auth.getUser(); if (!user) return;
     const path = `${user.id}/recon/${cur.id}/${Date.now()}-${file.name.replace(/[^\w.\-]/g, "_")}`;
-    const up = await sb.storage.from("documents").upload(path, file); if (up.error) return toast.err(up.error.message);
-    const { error } = await sb.from("attachments").insert({ entity: "recon", entity_id: cur.id, path, name: file.name, size: file.size }); error ? toast.err(error.message) : toast.ok("Support attached");
+    const up = await sb.storage.from("cc_documents").upload(path, file); if (up.error) return toast.err(up.error.message);
+    const { error } = await sb.from("cc_attachments").insert({ entity: "recon", entity_id: cur.id, path, name: file.name, size: file.size }); error ? toast.err(error.message) : toast.ok("Support attached");
   }
 
   return (

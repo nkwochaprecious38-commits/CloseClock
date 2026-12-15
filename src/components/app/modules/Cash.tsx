@@ -15,14 +15,14 @@ function toTxns(rows: Record<string, string>[], p: string): Txn[] {
 export function CashModule() {
   const sb = supabaseBrowser(); const toast = useToast();
   const [bank, setBank] = useState<Txn[]>([]); const [gl, setGl] = useState<Txn[]>([]); const [win, setWin] = useState(3); const [title, setTitle] = useState("Operating account — Nov"); const [res, setRes] = useState<Res | null>(null);
-  const runs = useAsync(async () => (await sb.from("cash_runs").select("id,title,match_rate,bank_count,gl_count,matched,created_at").order("created_at", { ascending: false }).limit(8)).data as Run[], []);
+  const runs = useAsync(async () => (await sb.from("cc_cash_runs").select("id,title,match_rate,bank_count,gl_count,matched,created_at").order("created_at", { ascending: false }).limit(8)).data as Run[], []);
   async function load(f: File, which: "bank" | "gl") {
     const t = toTxns(parseCsv(await f.text()), which === "bank" ? "B" : "G"); if (!t.length) return toast.err("No valid rows. Expected: date, description, amount.");
     which === "bank" ? setBank(t) : setGl(t); setRes(null); toast.ok(`Loaded ${t.length} ${which === "bank" ? "bank" : "GL"} lines`);
   }
   function run() { if (!bank.length || !gl.length) return toast.err("Upload both the bank statement and GL cash activity."); setRes(matchCash(bank, gl, win)); }
   async function save() {
-    if (!res) return; const { error } = await sb.from("cash_runs").insert({ title, date_window: win, bank_count: bank.length, gl_count: gl.length, matched: res.pairs.length, match_rate: res.matchRate, result: { pairs: res.pairs.map((p) => ({ bank: p.bank.id, gl: p.gl.id, rule: p.rule })), unmatchedBank: res.unmatchedBank, unmatchedGl: res.unmatchedGl } });
+    if (!res) return; const { error } = await sb.from("cc_cash_runs").insert({ title, date_window: win, bank_count: bank.length, gl_count: gl.length, matched: res.pairs.length, match_rate: res.matchRate, result: { pairs: res.pairs.map((p) => ({ bank: p.bank.id, gl: p.gl.id, rule: p.rule })), unmatchedBank: res.unmatchedBank, unmatchedGl: res.unmatchedGl } });
     if (error) return toast.err(error.message); runs.reload(); toast.ok("Run saved");
   }
   const sample = () => { setBank([{ id: "B1", date: "2026-11-03", description: "ACH CREDIT STRIPE", amount: 12480 }, { id: "B2", date: "2026-11-05", description: "CHECK 4412", amount: -8250 }, { id: "B3", date: "2026-11-09", description: "WIRE OUT 2291", amount: -3114.2 }, { id: "B4", date: "2026-11-10", description: "CARD AWS", amount: -1904.73 }]); setGl([{ id: "G1", date: "2026-11-03", description: "Stripe payout", amount: 12480 }, { id: "G2", date: "2026-11-04", description: "Office lease", amount: -8250 }, { id: "G3", date: "2026-11-10", description: "AWS", amount: -1904.73 }, { id: "G4", date: "2026-11-12", description: "Vendor 7781", amount: -410 }]); setRes(null); };

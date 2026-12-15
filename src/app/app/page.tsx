@@ -9,15 +9,15 @@ export default async function Dashboard() {
   const a = await getAccess(); if (!a) redirect("/login");
   const { sb } = a;
   const [{ data: periods }, { data: recs }, { data: flux }, { data: cash }, { data: runs }, { data: contracts }] = await Promise.all([
-    sb.from("close_periods").select("id,name,status").order("created_at", { ascending: false }).limit(1),
-    sb.from("reconciliations").select("status"),
-    sb.from("flux_reports").select("id,title,rows,created_at").order("created_at", { ascending: false }).limit(1),
-    sb.from("cash_runs").select("title,match_rate,created_at").order("created_at", { ascending: false }).limit(1),
-    sb.from("monitor_runs").select("findings,created_at").order("created_at", { ascending: false }).limit(1),
-    sb.from("contracts").select("total_amount"),
+    sb.from("cc_close_periods").select("id,name,status").order("created_at", { ascending: false }).limit(1),
+    sb.from("cc_reconciliations").select("status"),
+    sb.from("cc_flux_reports").select("id,title,rows,created_at").order("created_at", { ascending: false }).limit(1),
+    sb.from("cc_cash_runs").select("title,match_rate,created_at").order("created_at", { ascending: false }).limit(1),
+    sb.from("cc_monitor_runs").select("findings,created_at").order("created_at", { ascending: false }).limit(1),
+    sb.from("cc_contracts").select("total_amount"),
   ]);
   const period = periods?.[0];
-  const { data: tasks } = period ? await sb.from("close_tasks").select("status").eq("period_id", period.id) : { data: [] as { status: string }[] };
+  const { data: tasks } = period ? await sb.from("cc_close_tasks").select("status").eq("period_id", period.id) : { data: [] as { status: string }[] };
   const done = (tasks ?? []).filter((t) => t.status === "done").length; const total = tasks?.length ?? 0;
   const pct = total ? Math.round((done / total) * 100) : 0;
   const reconDone = (recs ?? []).filter((r) => r.status === "reconciled").length;

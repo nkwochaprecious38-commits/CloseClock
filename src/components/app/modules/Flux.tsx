@@ -14,7 +14,7 @@ export function FluxModule() {
   const [title, setTitle] = useState("Flux — Oct vs Nov"); const [pct, setPct] = useState(10); const [abs, setAbs] = useState(5000);
   const [raw, setRaw] = useState<{ account: string; prior: number; current: number }[]>([]);
   const [commentary, setCommentary] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false);
-  const saved = useAsync(async () => (await sb.from("flux_reports").select("*").order("created_at", { ascending: false }).limit(10)).data as Saved[], []);
+  const saved = useAsync(async () => (await sb.from("cc_flux_reports").select("*").order("created_at", { ascending: false }).limit(10)).data as Saved[], []);
   const rows = useMemo(() => computeFlux(raw, pct, abs), [raw, pct, abs]);
   const flagged = rows.filter((r) => r.flagged);
 
@@ -37,7 +37,7 @@ export function FluxModule() {
   }
   async function save() {
     if (!rows.length) return;
-    const { error } = await sb.from("flux_reports").insert({ title, threshold_pct: pct, threshold_abs: abs, rows: rows.map((r) => ({ ...r, commentary: commentary[r.account] ?? "" })) });
+    const { error } = await sb.from("cc_flux_reports").insert({ title, threshold_pct: pct, threshold_abs: abs, rows: rows.map((r) => ({ ...r, commentary: commentary[r.account] ?? "" })) });
     if (error) return toast.err(error.message); saved.reload(); toast.ok("Report saved");
   }
   const exportCsv = () => download("flux.csv", toCsv([["account", "prior", "current", "delta", "pct", "flagged", "commentary"], ...rows.map((r) => [r.account, r.prior, r.current, r.delta, r.pct ?? "", r.flagged ? "yes" : "no", commentary[r.account] ?? ""])]));

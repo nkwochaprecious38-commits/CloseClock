@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login");
-  const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("read", false);
+  const { count } = await sb.from("cc_notifications").select("id", { count: "exact", head: true }).eq("read", false);
   return (
     <div className="min-h-screen bg-[#fcfbf9] lg:flex">
       <Sidebar email={user.email ?? ""} unread={count ?? 0} />

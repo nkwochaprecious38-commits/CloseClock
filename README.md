@@ -15,14 +15,14 @@ npm run dev                    # http://localhost:3000
 ## 2. Required one-time setup
 
 ### a) Database (Supabase)
-Open **Supabase → SQL Editor** and run `supabase/migrations/001_init.sql` once. It creates all tables, Row Level Security policies, the new-user trigger (profile + welcome notification) and the private `documents` storage bucket. **The app's data features will not work until this has been run.**
+Open **Supabase → SQL Editor** and run `supabase/migrations/001_init.sql` once. It creates all tables, Row Level Security policies, the new-user trigger (profile + welcome notification) and the private `cc_documents` storage bucket (all tables are prefixed `cc_` to avoid collisions with other schemas in a shared Supabase project). **The app's data features will not work until this has been run.**
 Also in **Authentication → URL Configuration** add your site URL and `https://YOUR-DOMAIN/auth/callback` to the redirect allow-list.
 
 ### b) Payments (Stripe)
 - The three Payment Links ($47 Close Management & Analytics, $57 Cash Management, $97 Billing & Revenue) are configured through `NEXT_PUBLIC_STRIPE_LINK_*`. The prices are shown as **monthly**; confirm the links are set up as monthly subscriptions in Stripe (if they are one-time payments, the webhook grants 31 days of access).
 - The app appends `client_reference_id=<user id>` and `prefilled_email` to the link so that a payment can be tied to the account.
 - **Access is never granted from a redirect.** Create a webhook endpoint in Stripe → Developers → Webhooks pointing to `https://YOUR-DOMAIN/api/stripe/webhook` with events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy the signing secret into `STRIPE_WEBHOOK_SECRET` and set `SUPABASE_SERVICE_ROLE_KEY` (server only). The handler verifies the Stripe signature, requires `payment_status=paid`, maps the amount to a plan and writes the `entitlements` row.
-- Trusted manual fallback: an admin can grant access in the Supabase SQL editor: `insert into entitlements (user_id, plan, status) values ('<uid>','close','active');`
+- Trusted manual fallback: an admin can grant access in the Supabase SQL editor: `insert into cc_entitlements (user_id, plan, status) values ('<uid>','close','active');`
 
 ### c) AI (Gemini)
 Set `GEMINI_API_KEY` (server only). Flux commentary calls Gemini with a JSON response schema, validates the output with zod, charges one credit per account explained, and refuses when credits are exhausted. Without a key the endpoint returns a clear "not configured" error: nothing is faked.

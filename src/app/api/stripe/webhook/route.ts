@@ -32,14 +32,14 @@ export async function POST(req: Request) {
     const userId = obj.client_reference_id as string | undefined; const plan = planFromAmount(obj.amount_total);
     if (!userId || !plan) return NextResponse.json({ received: true, skipped: "no user or unknown plan" });
     const end = obj.mode === "payment" ? new Date(Date.now() + 31 * 86400000).toISOString() : null;
-    const { error } = await admin.from("entitlements").upsert({ user_id: userId, plan, status: "active", stripe_customer_id: obj.customer ?? null, stripe_subscription_id: obj.subscription ?? null, stripe_session_id: obj.id, current_period_end: end }, { onConflict: "user_id,plan" });
+    const { error } = await admin.from("cc_entitlements").upsert({ user_id: userId, plan, status: "active", stripe_customer_id: obj.customer ?? null, stripe_subscription_id: obj.subscription ?? null, stripe_session_id: obj.id, current_period_end: end }, { onConflict: "user_id,plan" });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    await admin.from("notifications").insert({ user_id: userId, title: "Payment confirmed", body: `Your ${plans.find((p) => p.id === plan)!.name} plan is now active.` });
+    await admin.from("cc_notifications").insert({ user_id: userId, title: "Payment confirmed", body: `Your ${plans.find((p) => p.id === plan)!.name} plan is now active.` });
   }
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const status = event.type === "customer.subscription.deleted" ? "canceled" : obj.status === "active" || obj.status === "trialing" ? "active" : obj.status;
     const end = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
-    await admin.from("entitlements").update({ status, current_period_end: end }).eq("stripe_subscription_id", obj.id);
+    await admin.from("cc_entitlements").update({ status, current_period_end: end }).eq("stripe_subscription_id", obj.id);
   }
   return NextResponse.json({ received: true });
 }
