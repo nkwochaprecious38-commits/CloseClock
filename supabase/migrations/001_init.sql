@@ -158,3 +158,15 @@ drop policy if exists "cc docs upload own" on storage.objects;
 create policy "cc docs upload own" on storage.objects for insert with check (bucket_id='cc_documents' and (storage.foldername(name))[1] = auth.uid()::text);
 drop policy if exists "cc docs delete own" on storage.objects;
 create policy "cc docs delete own" on storage.objects for delete using (bucket_id='cc_documents' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ── Table privileges for the API roles (RLS above still restricts every row) ──
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.cc_entitlements, public.cc_usage_events to authenticated;
+grant insert on public.cc_usage_events to authenticated;
+grant select, insert, update, delete on
+  public.cc_notifications, public.cc_close_periods, public.cc_close_tasks, public.cc_task_comments, public.cc_attachments,
+  public.cc_reconciliations, public.cc_recon_items, public.cc_flux_reports, public.cc_monitor_rules, public.cc_monitor_runs,
+  public.cc_cash_runs, public.cc_contracts to authenticated;
+grant select, insert, update on public.cc_profiles to authenticated;
+grant insert on public.cc_demo_requests, public.cc_newsletter_subscribers to anon, authenticated;
+grant all on all tables in schema public to service_role;
