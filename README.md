@@ -15,7 +15,7 @@ npm run dev                    # http://localhost:3000
 ## 2. Required one-time setup
 
 ### a) Database (Supabase)
-Open **Supabase → SQL Editor** and run `supabase/migrations/001_init.sql` once. It creates all tables, Row Level Security policies, the new-user trigger (profile + free tier + welcome notification) and the private `documents` storage bucket. **The app's data features will not work until this has been run.**
+Open **Supabase → SQL Editor** and run `supabase/migrations/001_init.sql` once. It creates all tables, Row Level Security policies, the new-user trigger (profile + welcome notification) and the private `documents` storage bucket. **The app's data features will not work until this has been run.**
 Also in **Authentication → URL Configuration** add your site URL and `https://YOUR-DOMAIN/auth/callback` to the redirect allow-list.
 
 ### b) Payments (Stripe)

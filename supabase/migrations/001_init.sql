@@ -6,13 +6,6 @@ create table if not exists public.profiles (
   email text, full_name text, company text, job_title text,
   created_at timestamptz default now()
 );
-create table if not exists public.subscriptions (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  plan text not null default 'free' check (plan in ('free','close','cash','billing')),
-  status text not null default 'inactive',
-  stripe_customer_id text, stripe_subscription_id text, current_period_end timestamptz,
-  updated_at timestamptz default now()
-);
 -- A user may hold several module plans: one row per (user, plan)
 create table if not exists public.entitlements (
   id uuid primary key default gen_random_uuid(),
@@ -113,7 +106,7 @@ create table if not exists public.newsletter_subscribers (
 do $$
 declare t text;
 begin
-  foreach t in array array['subscriptions','entitlements','usage_events','notifications','close_periods','close_tasks','task_comments','attachments','reconciliations','recon_items','flux_reports','monitor_rules','monitor_runs','cash_runs','contracts']
+  foreach t in array array['entitlements','usage_events','notifications','close_periods','close_tasks','task_comments','attachments','reconciliations','recon_items','flux_reports','monitor_rules','monitor_runs','cash_runs','contracts']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "own rows select" on public.%I', t);
@@ -147,11 +140,10 @@ alter table public.newsletter_subscribers enable row level security;
 drop policy if exists "anyone can subscribe" on public.newsletter_subscribers;
 create policy "anyone can subscribe" on public.newsletter_subscribers for insert to anon, authenticated with check (true);
 
--- New-user trigger: profile + free subscription row
+-- New-user trigger: profile + welcome notification
 create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, email, full_name, company) values (new.id, new.email, new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'company') on conflict do nothing;
-  insert into public.subscriptions (user_id) values (new.id) on conflict do nothing;
   insert into public.notifications (user_id, title, body) values (new.id, 'Welcome to CloseClock', 'Create your first close period to get started.');
   return new;
 end $$;
